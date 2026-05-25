@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام القبول الذكي - كلية الإمارات للعلوم والتكنولوجيا</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * { font-family: 'Tajawal', sans-serif; }
+        body {
+            background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(147, 51, 234, 0.2);
+        }
+        .bubble-user {
+            background: linear-gradient(135deg, #a855f7, #7c3aed);
+            color: white;
+            border-radius: 16px 16px 0px 16px;
+        }
+        .bubble-bot {
+            background: #f3e8ff;
+            color: #4c1d95;
+            border-radius: 16px 16px 16px 0px;
+            border: 1px solid #e9d5ff;
+        }
+        .typing span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background: #a855f7;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: wave 1.2s infinite;
+        }
+        @keyframes wave {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+            30% { transform: translateY(-4px); opacity: 1; }
+        }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f3e8ff; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #a855f7; border-radius: 10px; }
+        .major-selector {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 16px;
+            border: 1px solid #e9d5ff;
+            background: white;
+            color: #4c1d95;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+        .choose-major-btn {
+            background: #7c3aed;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .choose-major-btn:hover {
+            background: #6d28d9;
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex items-center justify-center">
+
+<div id="appRoot" class="w-full max-w-xl mx-auto my-auto relative z-10">
+    
+    <div class="glass-card rounded-3xl shadow-2xl overflow-hidden p-4 md:p-6 space-y-4">
+        
+        <div class="text-center border-b border-purple-100 pb-3">
+            <h1 class="text-lg md:text-xl font-black text-purple-800">كلية الإمارات للعلوم والتكنولوجيا</h1>
+            <div class="flex items-center justify-between mt-1 text-xs text-purple-500 font-semibold px-2">
+                <span class="font-mono tracking-wider opacity-60">SAAS</span>
+                <span>📋 استمارة القبول الذكية</span>
+                <span class="w-8"></span>
+            </div>
+        </div>
+        
+        <!-- واجهة المحادثة (جمع البيانات) -->
+        <div id="botInterfaceBlock" class="space-y-3">
+            <div id="chatMessagesArea" class="bg-purple-50/60 rounded-2xl p-3 h-72 overflow-y-auto custom-scroll space-y-3">
+                <div class="flex justify-start">
+                    <div class="bubble-bot px-3 py-2 text-xs leading-relaxed max-w-[85%] shadow-sm">
+                        👋 <strong>مرحبًا! أنا البوت الذكي للقبول.</strong><br>
+                        ✏️ <span class="text-purple-600 font-medium">الرجاء إدخال اسمك الكامل (ثلاثي أو رباعي):</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex gap-2 items-center">
+                <input type="text" id="chatInputField" placeholder="اكتب ردك هنا..." class="flex-1 bg-white border border-purple-200 rounded-full px-4 py-2 text-xs text-purple-900 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition placeholder:text-purple-300 shadow-sm">
+                <button id="sendChatBtn" class="bg-gradient-to-r from-purple-500 to-purple-700 hover:from-purple-600 hover:to-purple-800 transition-all px-5 py-2 rounded-full font-bold text-white text-xs shadow-md active:scale-95">إرسال</button>
+            </div>
+            <div id="apiLiveStatus" class="text-[10px] text-center bg-purple-100 text-purple-600 rounded-full py-1 px-3 w-fit mx-auto font-medium shadow-sm">⚙️ وضع التجميع التفاعلي</div>
+        </div>
+        
+        <!-- استمارة القبول (تظهر بعد اكتمال البيانات) -->
+        <div id="formInterfaceBlock" class="hidden space-y-4">
+            <div class="bg-gradient-to-r from-purple-100 to-purple-200 border border-purple-200 rounded-xl p-2.5 text-center shadow-sm">
+                <p class="text-purple-800 font-bold text-sm">📝 اكمل بياناتك وقدم طلبك</p>
+            </div>
+            
+            <form id="officialAdmissionForm" class="space-y-3">
+                <div class="flex flex-col gap-1">
+                    <label class="text-purple-700 text-xs font-bold px-1">الاسم الكامل (حسب الهوية)</label>
+                    <input type="text" id="fullNameField" required class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs text-purple-900 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition">
+                </div>
+                
+                <div class="flex flex-col gap-1">
+                    <label class="text-purple-700 text-xs font-bold px-1">رقم الجوال</label>
+                    <input type="tel" id="phoneField" required class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs text-purple-900 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition" dir="ltr">
+                </div>
+                
+                <div class="flex flex-col gap-1">
+                    <label class="text-purple-700 text-xs font-bold px-1">البريد الإلكتروني</label>
+                    <input type="email" id="emailField" required class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs text-purple-900 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition" dir="ltr">
+                </div>
+                
+                <div class="flex flex-col gap-1">
+                    <label class="text-purple-700 text-xs font-bold px-1">الموقع (الولاية/المدينة)</label>
+                    <input type="text" id="locationField" required class="w-full bg-white border border-purple-200 rounded-xl px-3 py-2 text-xs text-purple-900 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-purple-700 text-xs font-bold px-1">النسبة المئوية</label>
+                        <input type="number" step="0.1" id="gradeField" readonly class="w-full bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 text-xs text-purple-800 font-bold outline-none">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-purple-700 text-xs font-bold px-1">التخصص</label>
+                        <input type="text" id="majorDisplayField" readonly class="w-full bg-purple-50 border border-purple-200 rounded-xl px-3 py-2 text-xs text-purple-800 font-bold outline-none">
+                    </div>
+                </div>
+                
+                <div class="bg-purple-50/80 border border-purple-100 rounded-2xl p-3 text-center my-2 shadow-sm">
+                    <span class="text-[11px] text-purple-500 font-medium">الرسوم الدراسية السنوية المقدرة</span>
+                    <div class="text-xl font-black text-purple-700 mt-0.5" id="dynamicFee">0 <span class="text-xs font-bold text-purple-500">SDG</span></div>
+                </div>
+                
+                <button type="submit" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 font-bold text-white text-xs p-3 rounded-xl shadow-md transition-all active:scale-[0.99] mt-2">📨 إرسال طلب القبول النهائي</button>
+            </form>
+            
+            <button id="backToBotFromForm" class="w-full border border-purple-300 text-purple-600 rounded-xl font-bold bg-white text-xs p-2 hover:bg-purple-50 transition shadow-sm">↩️ العودة إلى محادثة البوت</button>
+        </div>
+        
+        <!-- شاشة النجاح -->
+        <div id="successScreen" class="hidden p-6 text-center space-y-4">
+            <div class="w-16 h-16 mx-auto bg-gradient-to-tr from-green-400 to-emerald-500 rounded-full flex items-center justify-center shadow-xl animate-bounce">
+                <span class="text-3xl">🎉</span>
+            </div>
+            <div class="space-y-1">
+                <h2 class="text-lg font-black text-purple-800">تم استلام طلبك بنجاح!</h2>
+                <p class="text-purple-500 text-xs font-medium">سيتواصل معك مكتب مسؤولي القبول خلال 48 ساعة القادمة.</p>
+            </div>
+            <button id="resetWholeSystem" class="mt-2 bg-purple-100 hover:bg-purple-200 border border-purple-200 px-5 py-2 rounded-full text-xs text-purple-700 font-bold shadow-sm transition">➕ تسجيل طالب جديد</button>
+        </div>
+        
+        <div class="border-t border-purple-100 pt-2 text-[10px] text-purple-400 font-medium flex justify-between px-1">
+            <span>📐 نظام قبول ذكي</span>
+            <span>⚡ تخصصات حسب النسبة المئوية (≥ الحد الأدنى)</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --------------------- إعدادات Gemini (اختياري) ---------------------
+    const MY_SECRET_GEMINI_KEY = "AIzaSyBYrRdnhi37cEbQIABxymE17OzH3WJ4fLI";
+    let GEMINI_KEY = "";
+    let geminiAvailable = false;
+
+    function initializeGeminiKey() {
+        if (MY_SECRET_GEMINI_KEY && MY_SECRET_GEMINI_KEY !== "ضع_مفتاح_الـ_API_الخاص_بك_هنا" && MY_SECRET_GEMINI_KEY.startsWith("AIza")) {
+            GEMINI_KEY = MY_SECRET_GEMINI_KEY;
+            geminiAvailable = true;
+            localStorage.setItem("saa_gemini_key", GEMINI_KEY);
+            document.getElementById("apiLiveStatus").innerHTML = "🤖 بوت ذكي + Gemini متاح";
+            document.getElementById("apiLiveStatus").className = "text-[10px] text-center bg-green-100 text-green-700 rounded-full py-1 px-3 w-fit mx-auto font-medium shadow-sm";
+        } else {
+            let storedKey = localStorage.getItem("saa_gemini_key");
+            if (storedKey && storedKey.startsWith("AIza")) {
+                GEMINI_KEY = storedKey;
+                geminiAvailable = true;
+                document.getElementById("apiLiveStatus").innerHTML = "🤖 بوت ذكي + Gemini متاح";
+                document.getElementById("apiLiveStatus").className = "text-[10px] text-center bg-green-100 text-green-700 rounded-full py-1 px-3 w-fit mx-auto font-medium shadow-sm";
+            } else {
+                geminiAvailable = false;
+                document.getElementById("apiLiveStatus").innerHTML = "🧠 بوت ذكي (قائمة التخصصات - نسبة ≥ الحد الأدنى)";
+                document.getElementById("apiLiveStatus").className = "text-[10px] text-center bg-amber-100 text-amber-700 rounded-full py-1 px-3 w-fit mx-auto font-medium shadow-sm";
+            }
+        }
+    }
+
+    // --------------------- التخصصات (بدون حد أعلى، فقط الحد الأدنى) ---------------------
+    const majorsList = {
+        "الطب": { minGrade: 90, fee: 4500000 },
+        "المختبرات الطبية": { minGrade: 85, fee: 3800000 },
+        "التمريض": { minGrade: 80, fee: 3200000 },
+        "علوم الأحياء": { minGrade: 75, fee: 3400000 },
+        "تقانة المعلومات": { minGrade: 70, fee: 3700000 },
+        "إدارة الأعمال": { minGrade: 65, fee: 2800000 },
+        "آداب لغة إنجليزية": { minGrade: 60, fee: 2500000 }
+    };
+    const majorNames = Object.keys(majorsList);
+
+    // متغيرات الحالة
+    let conversationStep = "awaiting_name";  // awaiting_name, awaiting_percentage, awaiting_major
+    let collectedData = {
+        fullName: "",
+        percentage: null,
+        major: ""
+    };
+    let activeMajorSelectorWrapper = null;   // مرجع للحاوية التي تحتوي على القائمة المنسدلة الحالية
+    let isMajorSelectorActive = false;        // لمنع تكرار إنشاء القوائم
+
+    // عناصر DOM
+    const chatMessagesDiv = document.getElementById("chatMessagesArea");
+    const chatInput = document.getElementById("chatInputField");
+    const sendBtn = document.getElementById("sendChatBtn");
+    const botInterface = document.getElementById("botInterfaceBlock");
+    const formInterface = document.getElementById("formInterfaceBlock");
+    const successScreen = document.getElementById("successScreen");
+    const fullNameField = document.getElementById("fullNameField");
+    const gradeField = document.getElementById("gradeField");
+    const majorDisplayField = document.getElementById("majorDisplayField");
+    const dynamicFeeSpan = document.getElementById("dynamicFee");
+    const admissionForm = document.getElementById("officialAdmissionForm");
+    const backToBotBtn = document.getElementById("backToBotFromForm");
+    const resetBtn = document.getElementById("resetWholeSystem");
+
+    // دوال مساعدة
+    function addMessage(text, isUser = false, isHtml = false) {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+        const bubbleClass = isUser ? "bubble-user" : "bubble-bot";
+        if (isHtml) {
+            messageDiv.innerHTML = `<div class="${bubbleClass} px-3 py-2 text-xs leading-relaxed max-w-[85%] shadow-sm">${text}</div>`;
+        } else {
+            messageDiv.innerHTML = `<div class="${bubbleClass} px-3 py-2 text-xs leading-relaxed max-w-[85%] shadow-sm">${text.replace(/\n/g, '<br>')}</div>`;
+        }
+        chatMessagesDiv.appendChild(messageDiv);
+        chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+    }
+
+    // إزالة القائمة المنسدلة النشطة إن وجدت
+    function removeActiveMajorSelector() {
+        if (activeMajorSelectorWrapper && activeMajorSelectorWrapper.parentNode) {
+            activeMajorSelectorWrapper.remove();
+            activeMajorSelectorWrapper = null;
+        }
+        isMajorSelectorActive = false;
+    }
+
+    // عرض قائمة منسدلة لاختيار التخصص مع التحقق من النسبة (≥ الحد الأدنى)
+    function showMajorSelector() {
+        // إزالة أي قائمة سابقة لتجنب التكرار
+        removeActiveMajorSelector();
+        
+        const studentPercentage = collectedData.percentage;
+        // بناء خيارات القائمة مع تمييز التخصصات المؤهلة
+        let optionsHtml = `<option value="">-- اختر التخصص --</option>`;
+        for (let major of majorNames) {
+            const minReq = majorsList[major].minGrade;
+            const eligible = (studentPercentage >= minReq);
+            const hint = eligible ? "✓ مؤهل" : "✗ غير مؤهل (نسبتك أقل من المطلوب)";
+            optionsHtml += `<option value="${major}" data-eligible="${eligible}">${major} (الحد الأدنى ${minReq}%) - ${hint}</option>`;
+        }
+        
+        const selectorHtml = `
+            <div id="majorSelectorContainer" class="w-full mt-1 mb-2">
+                <select id="dynamicMajorSelect" class="major-selector">
+                    ${optionsHtml}
+                </select>
+                <button id="confirmMajorBtn" class="choose-major-btn mt-2">✅ تأكيد اختيار التخصص</button>
+            </div>
+        `;
+        
+        // إضافة رسالة البوت مع القائمة
+        addMessage(`🎓 نسبتك هي ${studentPercentage}%. يرجى اختيار التخصص المناسب (يشترط أن تكون نسبتك ≥ الحد الأدنى للتخصص).`, false);
+        addMessage(selectorHtml, false, true);
+        
+        // حفظ مرجع للحاوية وإظهار النشاط
+        setTimeout(() => {
+            const container = document.getElementById("majorSelectorContainer");
+            if (container) {
+                activeMajorSelectorWrapper = container;
+                isMajorSelectorActive = true;
+            }
+            const selectEl = document.getElementById("dynamicMajorSelect");
+            const confirmBtn = document.getElementById("confirmMajorBtn");
+            
+            if (confirmBtn) {
+                // إزالة أي مستمع سابق (للتأكد)
+                const newConfirmBtn = confirmBtn.cloneNode(true);
+                confirmBtn.parentNode.replaceChild(newConfirmBtn, confirmBtn);
+                newConfirmBtn.addEventListener("click", () => {
+                    const selectedMajor = selectEl.value;
+                    if (!selectedMajor) {
+                        addMessage("⚠️ يرجى اختيار تخصص من القائمة أولاً.", false);
+                        return;
+                    }
+                    const majorInfo = majorsList[selectedMajor];
+                    const studentPercentage = collectedData.percentage;
+                    // الشرط الجديد: النسبة أكبر من أو تساوي الحد الأدنى فقط
+                    if (studentPercentage >= majorInfo.minGrade) {
+                        // قبول التخصص
+                        collectedData.major = selectedMajor;
+                        addMessage(`🎉 رائع! نسبتك ${studentPercentage}% تؤهلك لتخصص ${selectedMajor} (الحد الأدنى ${majorInfo.minGrade}%). سيتم الآن نقلك إلى استمارة القبول لإكمال البيانات المتبقية.`, false);
+                        // إزالة القائمة النشطة بعد القبول
+                        removeActiveMajorSelector();
+                        fillAndShowForm();
+                    } else {
+                        // غير مؤهل: عرض رسالة خطأ وإبقاء القائمة كما هي (لا نعيد إنشاء قائمة جديدة)
+                        addMessage(`😔 للأسف، نسبتك ${studentPercentage}% أقل من الحد الأدنى المطلوب لتخصص ${selectedMajor} (المطلوب ${majorInfo.minGrade}% أو أكثر). يرجى اختيار تخصص آخر من القائمة أعلاه.`, false);
+                        // لا نستدعي showMajorSelector مرة أخرى، فقط نترك القائمة الحالية
+                        // نعيد تعيين القيمة المختارة إلى فارغة لتحفيز إعادة الاختيار
+                        selectEl.value = "";
+                    }
+                });
+            }
+        }, 50);
+    }
+
+    // تحديث واجهة الاستمارة بالبيانات المجمعة ثم عرضها
+    function fillAndShowForm() {
+        fullNameField.value = collectedData.fullName;
+        gradeField.value = collectedData.percentage !== null ? collectedData.percentage : "";
+        majorDisplayField.value = collectedData.major;
+        updateFeeByMajor(collectedData.major);
+        botInterface.classList.add("hidden");
+        formInterface.classList.remove("hidden");
+        successScreen.classList.add("hidden");
+        addMessage("✅ تم جمع بياناتك بنجاح! أكمل المعلومات المتبقية (الجوال، البريد، الموقع) ثم أرسل طلبك.", false);
+    }
+
+    // حساب الرسوم بناءً على التخصص
+    function updateFeeByMajor(major) {
+        if (major && majorsList[major]) {
+            let fee = majorsList[major].fee;
+            dynamicFeeSpan.innerHTML = `${fee.toLocaleString()} <span class="text-xs font-bold text-purple-500">SDG</span>`;
+        } else {
+            dynamicFeeSpan.innerHTML = `2,500,000 <span class="text-xs font-bold text-purple-500">SDG</span>`;
+        }
+    }
+
+    // معالجة رسالة المستخدم حسب الخطوة الحالية
+    async function processUserMessage(messageText) {
+        const trimmed = messageText.trim();
+        if (trimmed === "") return;
+        addMessage(trimmed, true);
+
+        if (conversationStep === "awaiting_name") {
+            if (trimmed.length < 5) {
+                addMessage("⚠️ الرجاء إدخال اسم كامل حقيقي (ثلاثة أسماء أو أكثر) لضمان صحة التسجيل.", false);
+                return;
+            }
+            collectedData.fullName = trimmed;
+            conversationStep = "awaiting_percentage";
+            addMessage("📊 أحسنت! الآن أدخل نسبتك المئوية في الثانوية العامة (رقم بين 0 و 100).", false);
+            return;
+        }
+        
+        if (conversationStep === "awaiting_percentage") {
+            let percentage = parseFloat(trimmed);
+            if (isNaN(percentage) || percentage < 0 || percentage > 100) {
+                addMessage("❌ القيمة غير صالحة. يرجى إدخال نسبة مئوية بين 0 و 100 (مثال: 89.5).", false);
+                return;
+            }
+            collectedData.percentage = percentage;
+            // الانتقال إلى اختيار التخصص عبر القائمة المنسدلة
+            conversationStep = "awaiting_major";
+            showMajorSelector();
+            return;
+        }
+        
+        // إذا كان المستخدم يحاول الكتابة أثناء وجود القائمة المنسدلة
+        if (conversationStep === "awaiting_major") {
+            addMessage("📌 الرجاء استخدام القائمة المنسدلة أعلاه لاختيار التخصص، ثم اضغط على زر 'تأكيد اختيار التخصص'.", false);
+            return;
+        }
+    }
+
+    async function handleSend() {
+        const userMsg = chatInput.value;
+        if (!userMsg.trim()) return;
+        chatInput.value = "";
+        await processUserMessage(userMsg);
+    }
+
+    // إعادة ضبط النظام بالكامل (بدون أي أثر للقوائم القديمة)
+    function resetSystem() {
+        // إزالة أي قائمة نشطة
+        removeActiveMajorSelector();
+        collectedData = { fullName: "", percentage: null, major: "" };
+        conversationStep = "awaiting_name";
+        isMajorSelectorActive = false;
+        chatMessagesDiv.innerHTML = `
+            <div class="flex justify-start">
+                <div class="bubble-bot px-3 py-2 text-xs leading-relaxed max-w-[85%] shadow-sm">
+                    👋 <strong>مرحبًا! أنا البوت الذكي للقبول.</strong><br>
+                    ✏️ <span class="text-purple-600 font-medium">الرجاء إدخال اسمك الكامل (ثلاثي أو رباعي):</span>
+                </div>
+            </div>
+        `;
+        botInterface.classList.remove("hidden");
+        formInterface.classList.add("hidden");
+        successScreen.classList.add("hidden");
+        fullNameField.value = "";
+        gradeField.value = "";
+        majorDisplayField.value = "";
+        document.getElementById("phoneField").value = "";
+        document.getElementById("emailField").value = "";
+        document.getElementById("locationField").value = "";
+        dynamicFeeSpan.innerHTML = "2,500,000 <span class='text-xs font-bold text-purple-500'>SDG</span>";
+        chatInput.value = "";
+    }
+
+    function submitForm(event) {
+        event.preventDefault();
+        const phone = document.getElementById("phoneField").value.trim();
+        const email = document.getElementById("emailField").value.trim();
+        const location = document.getElementById("locationField").value.trim();
+        const fullNameValid = fullNameField.value.trim();
+        if (!phone || !email || !location) {
+            alert("⚠️ يرجى إكمال جميع الحقول: رقم الجوال، البريد الإلكتروني، والموقع.");
+            return;
+        }
+        if (!fullNameValid) {
+            alert("⚠️ الاسم الكامل مطلوب.");
+            return;
+        }
+        console.log("تم إرسال الطلب:", {
+            name: fullNameField.value,
+            phone, email, location,
+            grade: gradeField.value,
+            major: majorDisplayField.value
+        });
+        botInterface.classList.add("hidden");
+        formInterface.classList.add("hidden");
+        successScreen.classList.remove("hidden");
+        // عند الإرسال نزيل أي قائمة قد تكون متبقية
+        removeActiveMajorSelector();
+    }
+
+    function backToChatFromForm() {
+        // العودة إلى المحادثة ولكن مع إعادة ضبط جزئي (لا نحتفظ بالبيانات القديمة لأن الاستمارة قد تكون غير مكتملة)
+        // الأفضل إعادة تعيين كاملة لضمان عدم وجود تضارب في الخطوات
+        resetSystem();
+        addMessage("🔙 تمت العودة إلى بداية عملية القبول. يمكنك إعادة إدخال اسمك لبدء طلب جديد.", false);
+    }
+
+    // ربط الأحداث
+    sendBtn.addEventListener("click", handleSend);
+    chatInput.addEventListener("keypress", (e) => { if (e.key === "Enter") handleSend(); });
+    admissionForm.addEventListener("submit", submitForm);
+    backToBotBtn.addEventListener("click", backToChatFromForm);
+    resetBtn.addEventListener("click", resetSystem);
+    
+    initializeGeminiKey();
+    window.addEventListener("load", () => { resetSystem(); });
+</script>
+</body>
+</html>
